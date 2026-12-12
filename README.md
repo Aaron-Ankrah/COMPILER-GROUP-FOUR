@@ -1,6 +1,3 @@
-## 🤖 AI Usage Disclaimer
-
-In alignment with principles of academic integrity and transparent development, this project outlines the specific and limited scope of Artificial Intelligence (AI) tools (such as ChatGPT/Claude) utilized during the creation of this compiler.
 
 ## Group 4
 
@@ -17,13 +14,16 @@ In alignment with principles of academic integrity and transparent development, 
 | 9   | PS/CSC/23/0042 | Vincent Agyarko        | saintwrankz@gmail.com        |
 | 10  | PS/CSC/23/0043 | Joel Anarba Amuni      | anarbajoel@gmail.com         |
 
+## 🤖 AI Usage Disclaimer
+
+In alignment with the principles of academic integrity and transparent development, this statement outlines the specific, limited scope of Artificial Intelligence (AI) tools (such as ChatGPT and Claude) utilized during the creation of this compiler. AI assistance was strictly confined to supporting roles: organizing the project's directory structure, clarifying underlying compiler logic and implementation concepts, and improving the clarity of inline code comments. All core source code, system architecture decisions, and final implementations were verified by the project team.
 
 ### 🧱 Architectural Structure & Templates
 *   **Project Scaffolding:** AI was used to generate the high-level project folder and file architecture.
 *   **Boilerplate Setups:** Standard repository templates and foundational layout skeletons were structured with AI assistance.
 
 ### 💻 Code Logic, Writing, & Commits
-*   **Human-Authored Implementation:** The core logic, actual compiler code, and project files were written entirely by the human members of this group. 
+*   **Human-Authored Implementation:** The core logic, compiler code, and project files were implemented by the human members of this group. 
 *   **Commit Authenticity:** Every commit message, code submission, and repository update reflects genuine work pushed by human team members.
 *   **Conceptual Guidance:** AI was strictly used as a peer assistant to clarify computer science theories, explain complex logic, and guide us through optimal structural implementation strategies.
 
