@@ -1,3 +1,5 @@
+package compiler.semantic;
+
 import compiler.parser.Ast;
 import compiler.util.Diagnostic;
 
@@ -89,15 +91,189 @@ public final class SemanticAnalyzer {
         }
     }
 
-    // >>> MEMBER 4 PASTES alwaysReturns() HERE <<<
+    private boolean alwaysReturns(Ast.Stmt s) {
+        if (s instanceof Ast.Return) return true;
+        if (s instanceof Ast.Block b) {
+            for (Ast.Stmt inner : b.stmts()) if (alwaysReturns(inner)) return true;
+            return false;
+        }
+        if (s instanceof Ast.If i) {
+            return i.elseBranch() != null && alwaysReturns(i.thenBranch()) && alwaysReturns(i.elseBranch());
+        }
+        return false; // loops are conservatively assumed to possibly not execute
+    }
 
     // ------------------------------------------------------------------ statements
 
-    // >>> MEMBER 3 PASTES stmt(), scoped(), condition(), checkReturn() HERE <<<
+    private void stmt(Ast.Stmt s) {
+        if (s instanceof Ast.Block b) {
+            scopes.push(new HashMap<>());
+            for (Ast.Stmt inner : b.stmts()) stmt(inner);
+            scopes.pop();
+        } else if (s instanceof Ast.VarDecl v) {
+            Type t = Type.fromName(v.typeName());
+            if (v.init() != null) {
+                Type it = expr(v.init());
+                requireAssignable(t, it, v.line(), "initialize '" + v.name() + "'");
+            }
+            declare(v.name(), t, v.line(), v); // declared after init so `int x = x;` is an error
+        } else if (s instanceof Ast.Assign a) {
+            Type vt = expr(a.value());
+            Symbol sym = lookup(a.name());
+            if (sym == null) {
+                err(a.line(), "assignment to undeclared variable '" + a.name() + "'");
+            } else {
+                info.symbolNames.put(a, sym.uniqueName());
+                requireAssignable(sym.type(), vt, a.line(), "assign to '" + a.name() + "'");
+            }
+        } else if (s instanceof Ast.If i) {
+            condition(i.cond(), "if");
+            scoped(i.thenBranch());
+            if (i.elseBranch() != null) scoped(i.elseBranch());
+        } else if (s instanceof Ast.While w) {
+            condition(w.cond(), "while");
+            scoped(w.body());
+        } else if (s instanceof Ast.For f) {
+            scopes.push(new HashMap<>());
+            if (f.init() != null) stmt(f.init());
+            if (f.cond() != null) condition(f.cond(), "for");
+            if (f.update() != null) stmt(f.update());
+            scoped(f.body());
+            scopes.pop();
+        } else if (s instanceof Ast.Return r) {
+            checkReturn(r);
+        } else if (s instanceof Ast.Print p) {
+            for (Ast.Expr a : p.args()) {
+                if (a instanceof Ast.StrLit) {
+                    info.exprTypes.put(a, Type.STRING);
+                } else if (expr(a) == Type.VOID) {
+                    err(a.line(), "cannot print a void expression");
+                }
+            }
+        } else if (s instanceof Ast.ExprStmt e) {
+            expr(e.expr());
+        }
+    }
+
+    private void scoped(Ast.Stmt s) {
+        if (s instanceof Ast.Block) {
+            stmt(s);
+        } else {
+            scopes.push(new HashMap<>());
+            stmt(s);
+            scopes.pop();
+        }
+    }
+
+    private void condition(Ast.Expr e, String what) {
+        Type t = expr(e);
+        if (t != Type.BOOL && t != Type.ERROR) {
+            err(e.line(), "condition of '" + what + "' must be bool but found " + t);
+        }
+    }
+
+    private void checkReturn(Ast.Return r) {
+        Type expected = currentFn.returnType();
+        if (r.value() == null) {
+            if (expected != Type.VOID) err(r.line(), "return without a value in a function returning " + expected);
+            return;
+        }
+        Type t = expr(r.value());
+        if (expected == Type.VOID) {
+            err(r.line(), "cannot return a value from a void function");
+        } else if (t != Type.ERROR && t != expected) {
+            err(r.line(), "return type mismatch: expected " + expected + " but found " + t);
+        }
+    }
 
     // ------------------------------------------------------------------ expressions
 
-    // >>> MEMBER 4 PASTES expr(), exprInner(), binary(), call() HERE <<<
+    private Type expr(Ast.Expr e) {
+        Type t = exprInner(e);
+        info.exprTypes.put(e, t);
+        return t;
+    }
+
+    private Type exprInner(Ast.Expr e) {
+        if (e instanceof Ast.IntLit) return Type.INT;
+        if (e instanceof Ast.BoolLit) return Type.BOOL;
+        if (e instanceof Ast.StrLit) {
+            err(e.line(), "string literals are only allowed as arguments of print(...)");
+            return Type.ERROR;
+        }
+        if (e instanceof Ast.VarRef v) {
+            Symbol sym = lookup(v.name());
+            if (sym == null) {
+                err(v.line(), "use of undeclared variable '" + v.name() + "'");
+                return Type.ERROR;
+            }
+            info.symbolNames.put(v, sym.uniqueName());
+            return sym.type();
+        }
+        if (e instanceof Ast.Unary u) {
+            Type o = expr(u.operand());
+            if (u.op().equals("-")) {
+                need(o, Type.INT, u.line(), "-");
+                return Type.INT;
+            }
+            need(o, Type.BOOL, u.line(), "!");
+            return Type.BOOL;
+        }
+        if (e instanceof Ast.Binary b) return binary(b);
+        if (e instanceof Ast.Call c) return call(c);
+        return Type.ERROR;
+    }
+
+    private Type binary(Ast.Binary b) {
+        Type l = expr(b.left());
+        Type r = expr(b.right());
+        switch (b.op()) {
+            case "+": case "-": case "*": case "/": case "%":
+                need(l, Type.INT, b.line(), b.op());
+                need(r, Type.INT, b.line(), b.op());
+                if ((b.op().equals("/") || b.op().equals("%"))
+                        && b.right() instanceof Ast.IntLit lit && lit.value() == 0) {
+                    err(b.line(), "division by zero");
+                }
+                return Type.INT;
+            case "<": case "<=": case ">": case ">=":
+                need(l, Type.INT, b.line(), b.op());
+                need(r, Type.INT, b.line(), b.op());
+                return Type.BOOL;
+            case "&&": case "||":
+                need(l, Type.BOOL, b.line(), b.op());
+                need(r, Type.BOOL, b.line(), b.op());
+                return Type.BOOL;
+            default: // == and !=
+                if (l != Type.ERROR && r != Type.ERROR) {
+                    if (l != r) err(b.line(), "cannot compare " + l + " with " + r);
+                    else if (l == Type.VOID || l == Type.STRING) err(b.line(), "cannot compare " + l + " values");
+                }
+                return Type.BOOL;
+        }
+    }
+
+    private Type call(Ast.Call c) {
+        List<Type> argTypes = new ArrayList<>();
+        for (Ast.Expr a : c.args()) argTypes.add(expr(a));
+        FuncSig sig = info.functions.get(c.name());
+        if (sig == null) {
+            err(c.line(), "call to undefined function '" + c.name() + "'");
+            return Type.ERROR;
+        }
+        if (sig.paramTypes().size() != argTypes.size()) {
+            err(c.line(), "function '" + c.name() + "' expects " + sig.paramTypes().size()
+                    + " argument(s) but got " + argTypes.size());
+        } else {
+            for (int i = 0; i < argTypes.size(); i++) {
+                Type want = sig.paramTypes().get(i), got = argTypes.get(i);
+                if (want != Type.ERROR && got != Type.ERROR && want != got) {
+                    err(c.line(), "argument " + (i + 1) + " of '" + c.name() + "' should be " + want + " but is " + got);
+                }
+            }
+        }
+        return sig.returnType();
+    }
 
     // ------------------------------------------------------------------ symbol table helpers
 
