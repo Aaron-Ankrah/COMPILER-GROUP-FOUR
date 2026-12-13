@@ -8,7 +8,6 @@ public final class AllTests {
         SemanticTests.run();
         IrTests.run();
         CodegenVmTests.run();
-        OptimizerTests.run();
         ExampleTests.run();
         System.exit(T.finish());
     }

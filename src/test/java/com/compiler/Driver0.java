@@ -22,7 +22,4 @@ final class Driver0 {
         return Driver.run(src, false);
     }
 
-    static String outOpt(String src) {
-        return Driver.run(src, true);
-    }
 }

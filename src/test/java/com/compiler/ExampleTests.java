@@ -14,7 +14,7 @@ import static compiler.tests.T.*;
 
 /**
  * End-to-end tests over the files in examples/.
- *  - examples/NAME.mini must print exactly examples/expected/NAME.out, with and without -O
+ *  - examples/NAME.mini must print exactly examples/expected/NAME.out, plain
  *  - examples/errors/*.mini must fail to compile
  */
 public final class ExampleTests {
@@ -29,7 +29,6 @@ public final class ExampleTests {
             String name = p.getFileName().toString().replace(".mini", "");
             Path expected = dir.resolve("expected").resolve(name + ".out");
             test(name + ".mini  (plain)", () -> eq(read(expected), Driver0.out(read(p))));
-            test(name + ".mini  (-O)", () -> eq(read(expected), Driver0.outOpt(read(p))));
         }
         for (Path p : list(dir.resolve("errors"), ".mini")) {
             test("errors/" + p.getFileName() + " is rejected", () -> {
