@@ -1,9 +1,5 @@
 package compiler;
 
-import compiler.codegen.BcProgram;
-import compiler.codegen.CodeGenerator;
-import compiler.codegen.VirtualMachine;
-import compiler.codegen.VmException;
 import compiler.ir.IrGenerator;
 import compiler.ir.IrProgram;
 import compiler.parser.Ast;
@@ -54,6 +50,7 @@ public final class Main {
             System.err.print(USAGE);
             return 64;
         }
+        if (!(tokens || ast || ir)) ir = true; // default for this phase
 
         String src;
         try {
