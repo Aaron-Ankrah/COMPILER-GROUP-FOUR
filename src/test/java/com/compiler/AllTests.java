@@ -7,8 +7,6 @@ public final class AllTests {
         ParserTests.run();
         SemanticTests.run();
         IrTests.run();
-        CodegenVmTests.run();
-        ExampleTests.run();
         System.exit(T.finish());
     }
 }

@@ -5,6 +5,7 @@ import compiler.codegen.CodeGenerator;
 import compiler.codegen.VirtualMachine;
 import compiler.ir.IrGenerator;
 import compiler.ir.IrProgram;
+import compiler.optimizer.Optimizer;
 import compiler.parser.Ast;
 import compiler.parser.Parser;
 import compiler.scanner.MiniScanner;
@@ -12,12 +13,17 @@ import compiler.scanner.Token;
 import compiler.semantic.SemanticAnalyzer;
 import compiler.semantic.SemanticInfo;
 import compiler.util.CompilationFailed;
+
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
-/** Wires the phases built so far together (grows every phase). */
+/**
+ * Wires the five phases together. Every method throws {@link CompilationFailed}
+ * if the phase it runs (or an earlier one) reports errors.
+ * Used by {@link Main} and by the automated tests.
+ */
 public final class Driver {
     private Driver() {}
 
@@ -42,12 +48,12 @@ public final class Driver {
         return info;
     }
 
-    /** Source -> IR. The optimize flag is accepted now so signatures never change; it is only honoured from Phase 5. */
+    /** Source -> IR (optionally optimized). */
     public static IrProgram toIr(String src, boolean optimize) {
-        if (optimize) throw new UnsupportedOperationException("the optimizer arrives in Phase 5");
         Ast.Program ast = parse(src);
         SemanticInfo info = analyze(src, ast);
-        return new IrGenerator(info).generate(ast);
+        IrProgram ir = new IrGenerator(info).generate(ast);
+        return optimize ? new Optimizer().optimize(ir) : ir;
     }
 
     /** Source -> bytecode. */
