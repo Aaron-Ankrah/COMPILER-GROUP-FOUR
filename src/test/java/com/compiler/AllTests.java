@@ -1,6 +1,6 @@
 package compiler.tests;
 
-/** Runs every suite that exists at this phase. */
+/** Runs every suite. From the project root:  scripts/test.sh */
 public final class AllTests {
     public static void main(String[] args) {
         ScannerTests.run();
