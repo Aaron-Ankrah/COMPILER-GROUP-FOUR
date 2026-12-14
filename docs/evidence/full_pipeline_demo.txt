@@ -1,0 +1,481 @@
+
+=== Source: examples/countdown.mini ===
+// Final-demo style program: compiled and run by our own compiler.
+func power(int base, int exp) : int {
+    int result = 1;
+    for (int i = 0; i < exp; i = i + 1) {
+        result = result * base;
+    }
+    return result;
+}
+
+func isEven(int n) : bool {
+    return n % 2 == 0;
+}
+
+func sumTo(int n) : int {
+    int total = 0;
+    int i = 1;
+    while (i <= n) {
+        total = total + i;
+        i = i + 1;
+    }
+    return total;
+}
+
+func main() : void {
+    print("=== MiniLang demo ===");
+    print("2^10      = ", power(2, 10));
+    print("sum 1..100 = ", sumTo(100));
+    for (int n = 5; n > 0; n = n - 1) {
+        if (isEven(n)) {
+            print(n, " is even");
+        } else {
+            print(n, " is odd");
+        }
+    }
+    print("Liftoff!");
+}
+
+=== Phase 1 - tokens (first 25) ===
+   2:1   FUNC        func
+   2:6   IDENT       power
+   2:11  LPAREN      (
+   2:12  INT         int
+   2:16  IDENT       base
+   2:20  COMMA       ,
+   2:22  INT         int
+   2:26  IDENT       exp
+   2:29  RPAREN      )
+   2:31  COLON       :
+   2:33  INT         int
+   2:37  LBRACE      {
+   3:5   INT         int
+   3:9   IDENT       result
+   3:16  ASSIGN      =
+   3:18  INT_LIT     1
+   3:19  SEMI        ;
+   4:5   FOR         for
+   4:9   LPAREN      (
+   4:10  INT         int
+   4:14  IDENT       i
+   4:16  ASSIGN      =
+   4:18  INT_LIT     0
+   4:19  SEMI        ;
+   4:21  IDENT       i
+
+=== Phase 2 - AST ===
+Program
+  Function power(int base, int exp) : int
+    Block
+      VarDecl int result
+        IntLit 1
+      For
+        init:
+          VarDecl int i
+            IntLit 0
+        cond:
+          Binary <
+            Var i
+            Var exp
+        update:
+          Assign i
+            Binary +
+              Var i
+              IntLit 1
+        body:
+          Block
+            Assign result
+              Binary *
+                Var result
+                Var base
+      Return
+        Var result
+  Function isEven(int n) : bool
+    Block
+      Return
+        Binary ==
+          Binary %
+            Var n
+            IntLit 2
+          IntLit 0
+  Function sumTo(int n) : int
+    Block
+      VarDecl int total
+        IntLit 0
+      VarDecl int i
+        IntLit 1
+      While
+        cond:
+          Binary <=
+            Var i
+            Var n
+        body:
+          Block
+            Assign total
+              Binary +
+                Var total
+                Var i
+            Assign i
+              Binary +
+                Var i
+                IntLit 1
+      Return
+        Var total
+  Function main() : void
+    Block
+      Print
+        StrLit "=== MiniLang demo ==="
+      Print
+        StrLit "2^10      = "
+        Call power
+          IntLit 2
+          IntLit 10
+      Print
+        StrLit "sum 1..100 = "
+        Call sumTo
+          IntLit 100
+      For
+        init:
+          VarDecl int n
+            IntLit 5
+        cond:
+          Binary >
+            Var n
+            IntLit 0
+        update:
+          Assign n
+            Binary -
+              Var n
+              IntLit 1
+        body:
+          Block
+            If
+              cond:
+                Call isEven
+                  Var n
+              then:
+                Block
+                  Print
+                    Var n
+                    StrLit " is even"
+              else:
+                Block
+                  Print
+                    Var n
+                    StrLit " is odd"
+      Print
+        StrLit "Liftoff!"
+
+=== Phase 3 - IR (unoptimized) ===
+function power(base, exp) -> value
+    result = 1
+    i = 0
+L1:
+    t1 = i < exp
+    ifFalse t1 goto L2
+    t2 = result * base
+    result = t2
+    t3 = i + 1
+    i = t3
+    goto L1
+L2:
+    return result
+    return 0
+
+function isEven(n) -> value
+    t1 = n % 2
+    t2 = t1 == 0
+    return t2
+    return 0
+
+function sumTo(n) -> value
+    total = 0
+    i = 1
+L3:
+    t1 = i <= n
+    ifFalse t1 goto L4
+    t2 = total + i
+    total = t2
+    t3 = i + 1
+    i = t3
+    goto L3
+L4:
+    return total
+    return 0
+
+function main() -> void
+    print_str "=== MiniLang demo ==="
+    println
+    print_str "2^10      = "
+    param 2
+    param 10
+    t1 = call power, 2
+    print_int t1
+    println
+    print_str "sum 1..100 = "
+    param 100
+    t2 = call sumTo, 1
+    print_int t2
+    println
+    n = 5
+L5:
+    t3 = n > 0
+    ifFalse t3 goto L6
+    param n
+    t4 = call isEven, 1
+    ifFalse t4 goto L7
+    print_int n
+    print_str " is even"
+    println
+    goto L8
+L7:
+    print_int n
+    print_str " is odd"
+    println
+L8:
+    t5 = n - 1
+    n = t5
+    goto L5
+L6:
+    print_str "Liftoff!"
+    println
+    return
+
+
+=== Phase 5 - IR (optimized) ===
+IR instructions: 58 -> 50
+  constants/copies propagated : 0
+  expressions folded          : 0
+  algebraic simplifications   : 0
+  branches folded             : 0
+  jumps threaded              : 0
+  unreachable instrs removed  : 3
+  redundant jumps removed     : 0
+  unused labels removed       : 0
+  dead instrs removed         : 0
+  temp copies coalesced       : 5
+function power(base, exp) -> value
+    result = 1
+    i = 0
+L1:
+    t1 = i < exp
+    ifFalse t1 goto L2
+    result = result * base
+    i = i + 1
+    goto L1
+L2:
+    return result
+
+function isEven(n) -> value
+    t1 = n % 2
+    t2 = t1 == 0
+    return t2
+
+function sumTo(n) -> value
+    total = 0
+    i = 1
+L3:
+    t1 = i <= n
+    ifFalse t1 goto L4
+    total = total + i
+    i = i + 1
+    goto L3
+L4:
+    return total
+
+function main() -> void
+    print_str "=== MiniLang demo ==="
+    println
+    print_str "2^10      = "
+    param 2
+    param 10
+    t1 = call power, 2
+    print_int t1
+    println
+    print_str "sum 1..100 = "
+    param 100
+    t2 = call sumTo, 1
+    print_int t2
+    println
+    n = 5
+L5:
+    t3 = n > 0
+    ifFalse t3 goto L6
+    param n
+    t4 = call isEven, 1
+    ifFalse t4 goto L7
+    print_int n
+    print_str " is even"
+    println
+    goto L8
+L7:
+    print_int n
+    print_str " is odd"
+    println
+L8:
+    n = n - 1
+    goto L5
+L6:
+    print_str "Liftoff!"
+    println
+    return
+
+
+=== Phase 4 - bytecode ===
+.string 0 "=== MiniLang demo ==="
+.string 1 "2^10      = "
+.string 2 "sum 1..100 = "
+.string 3 " is even"
+.string 4 " is odd"
+.string 5 "Liftoff!"
+
+.func 0 power  params=2 locals=5 returns=value
+     0: PUSH 1
+     1: STORE 2
+     2: PUSH 0
+     3: STORE 3
+     4: LOAD 3
+     5: LOAD 1
+     6: LT
+     7: STORE 4
+     8: LOAD 4
+     9: JZ 19
+    10: LOAD 2
+    11: LOAD 0
+    12: MUL
+    13: STORE 2
+    14: LOAD 3
+    15: PUSH 1
+    16: ADD
+    17: STORE 3
+    18: JMP 4
+    19: LOAD 2
+    20: RET
+    21: PUSH 0
+    22: RET
+
+.func 1 isEven  params=1 locals=3 returns=value
+     0: LOAD 0
+     1: PUSH 2
+     2: MOD
+     3: STORE 1
+     4: LOAD 1
+     5: PUSH 0
+     6: EQ
+     7: STORE 2
+     8: LOAD 2
+     9: RET
+    10: PUSH 0
+    11: RET
+
+.func 2 sumTo  params=1 locals=4 returns=value
+     0: PUSH 0
+     1: STORE 1
+     2: PUSH 1
+     3: STORE 2
+     4: LOAD 2
+     5: LOAD 0
+     6: LE
+     7: STORE 3
+     8: LOAD 3
+     9: JZ 19
+    10: LOAD 1
+    11: LOAD 2
+    12: ADD
+    13: STORE 1
+    14: LOAD 2
+    15: PUSH 1
+    16: ADD
+    17: STORE 2
+    18: JMP 4
+    19: LOAD 1
+    20: RET
+    21: PUSH 0
+    22: RET
+
+.func 3 main  params=0 locals=5 returns=void
+     0: PRINT_STR 0
+     1: PRINTLN
+     2: PRINT_STR 1
+     3: PUSH 2
+     4: PUSH 10
+     5: CALL 0, 2
+     6: STORE 0
+     7: LOAD 0
+     8: PRINT_INT
+     9: PRINTLN
+    10: PRINT_STR 2
+    11: PUSH 100
+    12: CALL 2, 1
+    13: STORE 1
+    14: LOAD 1
+    15: PRINT_INT
+    16: PRINTLN
+    17: PUSH 5
+    18: STORE 2
+    19: LOAD 2
+    20: PUSH 0
+    21: GT
+    22: STORE 3
+    23: LOAD 3
+    24: JZ 44
+    25: LOAD 2
+    26: CALL 1, 1
+    27: STORE 4
+    28: LOAD 4
+    29: JZ 35
+    30: LOAD 2
+    31: PRINT_INT
+    32: PRINT_STR 3
+    33: PRINTLN
+    34: JMP 39
+    35: LOAD 2
+    36: PRINT_INT
+    37: PRINT_STR 4
+    38: PRINTLN
+    39: LOAD 2
+    40: PUSH 1
+    41: SUB
+    42: STORE 2
+    43: JMP 19
+    44: PRINT_STR 5
+    45: PRINTLN
+    46: RETV
+    47: RETV
+
+
+=== Running the compiled program (unoptimized) ===
+=== MiniLang demo ===
+2^10      = 1024
+sum 1..100 = 5050
+5 is odd
+4 is even
+3 is odd
+2 is even
+1 is odd
+Liftoff!
+VM instructions executed: 2304
+
+=== Running the compiled program (optimized) ===
+IR instructions: 58 -> 50
+  constants/copies propagated : 0
+  expressions folded          : 0
+  algebraic simplifications   : 0
+  branches folded             : 0
+  jumps threaded              : 0
+  unreachable instrs removed  : 3
+  redundant jumps removed     : 0
+  unused labels removed       : 0
+  dead instrs removed         : 0
+  temp copies coalesced       : 5
+=== MiniLang demo ===
+2^10      = 1024
+sum 1..100 = 5050
+5 is odd
+4 is even
+3 is odd
+2 is even
+1 is odd
+Liftoff!
+VM instructions executed: 1854

@@ -1,0 +1,5 @@
+# Keep line endings consistent across Windows / macOS / Linux so scripts run everywhere.
+* text=auto
+*.sh    text eol=lf
+*.mini  text eol=lf
+*.out   text eol=lf

@@ -8,7 +8,7 @@
 | 3   | PS/CSC/23/0036 | Rashid Mejida          | marybrookman536@gmail.com    |
 | 4   | PS/CSC/23/0037 | Ampah Gideon           | ampahgideon10@gmail.com      |
 | 5   | PS/CSC/23/0038 | Prosper Ahonor         | prosper.ahonor@stu.ucc.edu.gh |
-| 6   | PS/CSC/23/0039 | Aaron Ankrah           | ankrahaaron010@gmail.com     |
+| 6   | PS/CSC/23/0039 | Aaron Ankrah (Group Leader)           | ankrahaaron010@gmail.com     |
 | 7   | PS/CSC/23/0040 | Enoch Okyere           | enochokyere122@gmail.com     |
 | 8   | PS/CSC/23/0041 | Agbobada Dodzi Desmond | dr.addkholy@gmail.com        |
 | 9   | PS/CSC/23/0042 | Vincent Agyarko        | saintwrankz@gmail.com        |
@@ -16,7 +16,8 @@
 
 ## 🤖 AI Usage Disclaimer
 
-In alignment with the principles of academic integrity and transparent development, this statement outlines the specific, limited scope of Artificial Intelligence (AI) tools (such as ChatGPT and Claude) utilized during the creation of this compiler. AI assistance was strictly confined to supporting roles: organizing the project's directory structure, clarifying underlying compiler logic and implementation concepts, and improving the clarity of inline code comments. All core source code, system architecture decisions, and final implementations were verified by the project team.
+In alignment with the principles of academic integrity and transparent development, this statement outlines the specific, limited scope of Artificial Intelligence (AI) tools (such as Gemini and Claude) utilized during the creation of this compiler. AI assistance was strictly confined to generating boilerplate code or documentation, obtaining debugging 
+suggestions, exploring conceptual explanations similar to textbook study.
 
 ### 🧱 Architectural Structure & Templates
 *   **Project Scaffolding:** AI was used to generate the high-level project folder and file architecture.
@@ -120,6 +121,19 @@ examples/                       sample programs; examples/expected/*.out = expec
 docs/                           language spec, architecture, per-phase work plans, team workflow
 scripts/                        build / test / run / demo helpers
 ```
+
+## Sample program and Phase 5 evidence
+
+The sample MiniLang program for the final submission is [`examples/countdown.mini`](examples/countdown.mini)
+(expected output: [`examples/expected/countdown.out`](examples/expected/countdown.out)). Compile and run it with our own compiler:
+
+```bash
+./scripts/build.sh
+./scripts/minic.sh -O examples/countdown.mini
+```
+
+The terminal transcript and the rest of the evidence are in [`docs/evidence/`](docs/evidence/); see
+[docs/FINAL_SUBMISSION.md](docs/FINAL_SUBMISSION.md) for details.
 
 ## Documentation index
 

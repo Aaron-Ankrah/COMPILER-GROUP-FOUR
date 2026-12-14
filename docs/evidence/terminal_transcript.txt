@@ -1,0 +1,95 @@
+MiniLang compiler (Group 4) - Phase 5 evidence transcript
+Date    : 2026-12-14 10:21:27 UTC
+Machine : Linux 6.18.44-fc-v1607 x86_64
+Java    : openjdk version "21.0.13.1" 2026-11-17
+Commit  : a673237
+
+$ ./scripts/build.sh
+Build OK  ->  build/classes
+
+$ cat examples/countdown.mini
+// Final-demo style program: compiled and run by our own compiler.
+func power(int base, int exp) : int {
+    int result = 1;
+    for (int i = 0; i < exp; i = i + 1) {
+        result = result * base;
+    }
+    return result;
+}
+
+func isEven(int n) : bool {
+    return n % 2 == 0;
+}
+
+func sumTo(int n) : int {
+    int total = 0;
+    int i = 1;
+    while (i <= n) {
+        total = total + i;
+        i = i + 1;
+    }
+    return total;
+}
+
+func main() : void {
+    print("=== MiniLang demo ===");
+    print("2^10      = ", power(2, 10));
+    print("sum 1..100 = ", sumTo(100));
+    for (int n = 5; n > 0; n = n - 1) {
+        if (isEven(n)) {
+            print(n, " is even");
+        } else {
+            print(n, " is odd");
+        }
+    }
+    print("Liftoff!");
+}
+
+$ ./scripts/minic.sh examples/countdown.mini
+=== MiniLang demo ===
+2^10      = 1024
+sum 1..100 = 5050
+5 is odd
+4 is even
+3 is odd
+2 is even
+1 is odd
+Liftoff!
+
+$ ./scripts/minic.sh -O --stats examples/countdown.mini
+IR instructions: 58 -> 50
+  constants/copies propagated : 0
+  expressions folded          : 0
+  algebraic simplifications   : 0
+  branches folded             : 0
+  jumps threaded              : 0
+  unreachable instrs removed  : 3
+  redundant jumps removed     : 0
+  unused labels removed       : 0
+  dead instrs removed         : 0
+  temp copies coalesced       : 5
+=== MiniLang demo ===
+2^10      = 1024
+sum 1..100 = 5050
+5 is odd
+4 is even
+3 is odd
+2 is even
+1 is odd
+Liftoff!
+VM instructions executed: 1854
+
+$ ./scripts/minic.sh -O examples/countdown.mini | diff - examples/expected/countdown.out
+(no differences - program output matches the expected output)
+
+$ ./scripts/test.sh | tail -8
+  PASS  table.mini  (plain)
+  PASS  table.mini  (-O)
+  PASS  errors/lex_bad_chars.mini is rejected
+  PASS  errors/parse_missing_semi.mini is rejected
+  PASS  errors/sem_no_main.mini is rejected
+  PASS  errors/sem_type_errors.mini is rejected
+
+166 passed, 0 failed
+
+Exit status of every command above: 0 (success)
