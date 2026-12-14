@@ -24,7 +24,7 @@ func sumTo(int n) : int {
 func main() : void {
     print("=== MiniLang demo ===");
     print("2^10      = ", power(2, 10));
-        print("sum 1..100 = ", sumTo(100));
+    print("sum 1..100 = ", sumTo(100));
     for (int n = 5; n > 0; n = n - 1) {
         if (isEven(n)) {
             print(n, " is even");
